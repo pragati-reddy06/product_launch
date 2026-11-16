@@ -32,3 +32,6 @@ target is met by the deadline the campaign is funded.
 | 2026-11-16 | Parameterized SQL queries ($1, $2) used exclusively for SQL injection prevention |
 | 2026-11-16 | Funding deadline resolution wrapped in atomic PostgreSQL transaction (BEGIN/COMMIT) |
 | 2026-11-16 | DB constraint UNIQUE(campaign_id, user_id) to enforce single pre-order per user per campaign |
+| 2026-11-16 | Centralized api service (api.js) automatically injecting JWT Authorization header |
+| 2026-11-16 | React AuthContext providing global user state & localStorage session persistence |
+| 2026-11-16 | ProtectedRoute wrapper for authenticated pages (/dashboard, /campaigns/new) |

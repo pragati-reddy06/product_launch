@@ -1,19 +1,30 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-
-// Signup page – form only for now, no real auth.
-// In Module 5, we'll connect this to POST /api/signup.
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 function Signup() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const { signup } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // TODO: call POST /api/signup in Module 5
-    console.log("Signup submitted:", { name, email, password });
-    alert("Signup will work after we connect the backend (Module 5)!");
+    setError("");
+    setLoading(true);
+
+    try {
+      await signup(name, email, password);
+      navigate("/");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -22,6 +33,12 @@ function Signup() {
         <h1 className="text-2xl font-bold text-white mb-6 text-center">
           Create an Account
         </h1>
+
+        {error && (
+          <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm p-3 rounded-lg mb-4">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -67,9 +84,10 @@ function Signup() {
 
           <button
             type="submit"
-            className="w-full bg-yellow-400 text-gray-900 font-semibold py-2.5 rounded-lg hover:bg-yellow-300 transition"
+            disabled={loading}
+            className="w-full bg-yellow-400 text-gray-900 font-semibold py-2.5 rounded-lg hover:bg-yellow-300 transition cursor-pointer disabled:opacity-50"
           >
-            Sign Up
+            {loading ? "Creating account..." : "Sign Up"}
           </button>
         </form>
 

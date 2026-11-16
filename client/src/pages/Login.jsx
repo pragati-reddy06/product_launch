@@ -1,18 +1,29 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-
-// Login page – form only for now, no real auth.
-// In Module 5, we'll connect this to POST /api/login.
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // TODO: call POST /api/login in Module 5
-    console.log("Login submitted:", { email, password });
-    alert("Login will work after we connect the backend (Module 5)!");
+    setError("");
+    setLoading(true);
+
+    try {
+      await login(email, password);
+      navigate("/");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -21,6 +32,12 @@ function Login() {
         <h1 className="text-2xl font-bold text-white mb-6 text-center">
           Welcome Back
         </h1>
+
+        {error && (
+          <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm p-3 rounded-lg mb-4">
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -51,9 +68,10 @@ function Login() {
 
           <button
             type="submit"
-            className="w-full bg-yellow-400 text-gray-900 font-semibold py-2.5 rounded-lg hover:bg-yellow-300 transition"
+            disabled={loading}
+            className="w-full bg-yellow-400 text-gray-900 font-semibold py-2.5 rounded-lg hover:bg-yellow-300 transition cursor-pointer disabled:opacity-50"
           >
-            Login
+            {loading ? "Logging in..." : "Login"}
           </button>
         </form>
 

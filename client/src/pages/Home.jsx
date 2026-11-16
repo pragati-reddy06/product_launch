@@ -1,15 +1,25 @@
+import { useEffect, useState } from "react";
 import CampaignCard from "../components/CampaignCard";
-import { campaigns } from "../data/campaigns";
-
-// Home page – hero section + grid of campaign cards.
-// We only show "live" and "funded" campaigns on the home page
-// (pending and failed ones are not shown to the public).
+import { api } from "../services/api";
 
 function Home() {
-  // Filter: only show live and funded campaigns
-  const visibleCampaigns = campaigns.filter(
-    (c) => c.status === "live" || c.status === "funded"
-  );
+  const [campaigns, setCampaigns] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadCampaigns() {
+      try {
+        const data = await api.getCampaigns();
+        setCampaigns(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadCampaigns();
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-950">
@@ -32,15 +42,27 @@ function Home() {
           🔥 Live Campaigns
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {visibleCampaigns.map((campaign) => (
-            <CampaignCard key={campaign.id} campaign={campaign} />
-          ))}
-        </div>
+        {error && (
+          <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm p-4 rounded-xl text-center mb-6">
+            {error}
+          </div>
+        )}
 
-        {visibleCampaigns.length === 0 && (
+        {loading ? (
+          <div className="text-center py-12 text-yellow-400">
+            Loading campaigns from server...
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {campaigns.map((campaign) => (
+              <CampaignCard key={campaign.id} campaign={campaign} />
+            ))}
+          </div>
+        )}
+
+        {!loading && campaigns.length === 0 && !error && (
           <p className="text-gray-500 text-center py-12">
-            No campaigns yet. Be the first to launch one!
+            No active campaigns right now. Be the first to create one!
           </p>
         )}
       </section>

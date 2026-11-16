@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-// Create Campaign page – form only for now.
-// In Module 5, we'll connect this to POST /api/campaigns.
+import { api } from "../services/api";
 
 function CreateCampaign() {
   const navigate = useNavigate();
@@ -17,19 +15,32 @@ function CreateCampaign() {
     deadline: "",
   });
 
-  // Update any field in the form state
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // TODO: call POST /api/campaigns in Module 5
-    console.log("Campaign submitted:", form);
-    alert("Campaign creation will work after we connect the backend (Module 5)!");
+    setError("");
+    setLoading(true);
+
+    try {
+      await api.createCampaign(form);
+      setSuccess(true);
+      setTimeout(() => {
+        navigate("/dashboard");
+      }, 2000);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Reusable input style
   const inputClass =
     "w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-yellow-400 transition";
 
@@ -39,6 +50,18 @@ function CreateCampaign() {
         <h1 className="text-2xl font-bold text-white mb-6">
           Launch Your Product Idea
         </h1>
+
+        {error && (
+          <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm p-4 rounded-xl mb-6">
+            {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="bg-green-500/10 border border-green-500/30 text-green-400 text-sm p-4 rounded-xl mb-6">
+            🎉 Campaign submitted successfully! It is now pending admin approval. Redirecting to your dashboard...
+          </div>
+        )}
 
         <form
           onSubmit={handleSubmit}
@@ -71,7 +94,7 @@ function CreateCampaign() {
               onChange={handleChange}
               required
               rows={4}
-              placeholder="Explain your product idea in detail..."
+              placeholder="Explain your product idea, materials, target audience, and why people will love it..."
               className={inputClass + " resize-none"}
             />
           </div>
@@ -87,11 +110,11 @@ function CreateCampaign() {
               value={form.image_url}
               onChange={handleChange}
               required
-              placeholder="https://example.com/your-product-image.jpg"
+              placeholder="https://images.unsplash.com/photo-..."
               className={inputClass}
             />
             <p className="text-xs text-gray-500 mt-1">
-              Paste a direct link to your product image
+              Paste a public image link (Unsplash, Picsum, etc.)
             </p>
           </div>
 
@@ -142,7 +165,7 @@ function CreateCampaign() {
                 onChange={handleChange}
                 required
                 min="1"
-                placeholder="500"
+                placeholder="50"
                 className={inputClass}
               />
             </div>
@@ -163,13 +186,14 @@ function CreateCampaign() {
 
           <button
             type="submit"
-            className="w-full bg-yellow-400 text-gray-900 font-semibold py-2.5 rounded-lg hover:bg-yellow-300 transition"
+            disabled={loading}
+            className="w-full bg-yellow-400 text-gray-900 font-semibold py-2.5 rounded-lg hover:bg-yellow-300 transition cursor-pointer disabled:opacity-50"
           >
-            Submit Campaign
+            {loading ? "Submitting Campaign..." : "Submit Campaign"}
           </button>
 
           <p className="text-xs text-gray-500 text-center">
-            Your campaign will be reviewed by an admin before going live.
+            Your campaign will start as "Pending" and go live once an Admin approves it.
           </p>
         </form>
       </div>
