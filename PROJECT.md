@@ -1,0 +1,27 @@
+# PreOrder India — Project Decisions
+
+A crowdfunding platform for product ideas in India.
+Creators list ideas, backers pre-order at early-bird prices, and if the
+target is met by the deadline the campaign is funded.
+
+## Stack
+
+| Layer      | Tech                              |
+|------------|-----------------------------------|
+| Frontend   | React + Vite, Tailwind CSS, React Router |
+| Backend    | Node.js + Express                 |
+| Database   | PostgreSQL on Neon (free tier), `pg` package |
+| Auth       | JWT + bcrypt (hand-written)       |
+| Payments   | Simulated (Razorpay test mode later) |
+| Testing    | Vitest (client), Jest + Supertest (server), Playwright (e2e) |
+| Deploy     | Vercel (client), Render (server), Neon (db) |
+
+## Decisions Log
+
+| Date       | Decision                                                       |
+|------------|----------------------------------------------------------------|
+| 2026-11-16 | Module order: setup → UI → API → DB → connect → preorder → tests → deploy |
+| 2026-11-16 | Funding logic runs on-fetch (no cron) because Render free tier sleeps |
+| 2026-11-16 | Commission % stored but no payout logic for now                |
+| 2026-11-16 | Dark background + yellow accents design theme                  |
+| 2026-11-16 | `.gitignore` created first to prevent accidental secret commits |
