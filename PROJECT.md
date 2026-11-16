@@ -35,3 +35,5 @@ target is met by the deadline the campaign is funded.
 | 2026-11-16 | Centralized api service (api.js) automatically injecting JWT Authorization header |
 | 2026-11-16 | React AuthContext providing global user state & localStorage session persistence |
 | 2026-11-16 | ProtectedRoute wrapper for authenticated pages (/dashboard, /campaigns/new) |
+| 2026-11-16 | Simulated payment modal for pre-orders with authorization latency & escrow reserve |
+| 2026-11-16 | Verified atomic state transitions: met target -> 'funded'/'paid', missed -> 'failed'/'refunded' |

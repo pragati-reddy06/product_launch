@@ -41,10 +41,36 @@ function Dashboard() {
     }
   };
 
-  const statusColors = {
-    reserved: "bg-blue-500/20 text-blue-400",
-    paid: "bg-green-500/20 text-green-400",
-    refunded: "bg-red-500/20 text-red-400",
+  const getOrderStatusBadge = (status) => {
+    switch (status) {
+      case "reserved":
+        return (
+          <span className="text-xs px-2.5 py-1 rounded-full font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+            ⏳ RESERVED (Funds Held)
+          </span>
+        );
+      case "paid":
+        return (
+          <span className="text-xs px-2.5 py-1 rounded-full font-semibold bg-green-500/20 text-green-300 border border-green-500/30">
+            ✓ PAID (Funded)
+          </span>
+        );
+      case "refunded":
+        return (
+          <span className="text-xs px-2.5 py-1 rounded-full font-semibold bg-red-500/20 text-red-300 border border-red-500/30">
+            ↩ REFUNDED (Full Return)
+          </span>
+        );
+      default:
+        return (
+          <span className="text-xs px-2 py-0.5 rounded-full bg-gray-700 text-gray-300">
+            {status}
+          </span>
+        );
+    }
+  };
+
+  const campaignStatusColors = {
     live: "bg-green-500/20 text-green-400",
     funded: "bg-yellow-500/20 text-yellow-400",
     failed: "bg-red-500/20 text-red-400",
@@ -65,7 +91,12 @@ function Dashboard() {
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-white">Dashboard</h1>
           <span className="text-sm text-gray-400">
-            Welcome, <strong className="text-yellow-400">{user?.name}</strong>
+            Logged in as <strong className="text-yellow-400">{user?.name}</strong>{" "}
+            {isAdmin && (
+              <span className="ml-1 text-xs bg-yellow-400/20 text-yellow-400 px-2 py-0.5 rounded border border-yellow-400/30">
+                Admin
+              </span>
+            )}
           </span>
         </div>
 
@@ -109,41 +140,58 @@ function Dashboard() {
         {activeTab === "preorders" && (
           <div className="space-y-4">
             {preorders.length === 0 ? (
-              <p className="text-gray-500 text-center py-12">
-                You haven't pre-ordered any products yet.{" "}
-                <Link to="/" className="text-yellow-400 hover:underline">
-                  Explore campaigns
+              <div className="text-center py-12 bg-gray-900 border border-gray-800 rounded-xl p-8">
+                <p className="text-gray-400 mb-3">You haven't backed any product ideas yet.</p>
+                <Link
+                  to="/"
+                  className="bg-yellow-400 text-gray-950 font-bold px-4 py-2 rounded-lg text-sm hover:bg-yellow-300 transition inline-block"
+                >
+                  Explore Live Campaigns
                 </Link>
-              </p>
+              </div>
             ) : (
               preorders.map((order) => (
                 <div
                   key={order.id}
-                  className="bg-gray-900 border border-gray-800 rounded-xl p-4 flex items-center justify-between"
+                  className="bg-gray-900 border border-gray-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
-                  <div>
-                    <Link
-                      to={`/campaigns/${order.campaign_id}`}
-                      className="text-white font-medium hover:text-yellow-400 transition text-sm"
-                    >
-                      {order.campaign_title}
-                    </Link>
-                    <p className="text-xs text-gray-500 mt-1">
-                      Ordered on{" "}
-                      {new Date(order.created_at).toLocaleDateString("en-IN")}
-                    </p>
+                  <div className="flex items-center gap-4">
+                    {order.campaign_image && (
+                      <img
+                        src={order.campaign_image}
+                        alt={order.campaign_title}
+                        className="w-16 h-16 object-cover rounded-lg border border-gray-800"
+                      />
+                    )}
+                    <div>
+                      <Link
+                        to={`/campaigns/${order.campaign_id}`}
+                        className="text-white font-semibold hover:text-yellow-400 transition text-sm sm:text-base block mb-1"
+                      >
+                        {order.campaign_title}
+                      </Link>
+                      <p className="text-xs text-gray-400">
+                        Pre-ordered on{" "}
+                        {new Date(order.created_at).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Campaign status:{" "}
+                        <span className="capitalize text-gray-400 font-medium">
+                          {order.campaign_status}
+                        </span>
+                      </p>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-yellow-400 font-semibold">
+
+                  <div className="flex sm:flex-col items-center sm:items-end justify-between border-t sm:border-t-0 border-gray-800 pt-3 sm:pt-0 gap-2">
+                    <p className="text-yellow-400 font-bold text-base">
                       ₹{Number(order.amount).toLocaleString("en-IN")}
                     </p>
-                    <span
-                      className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                        statusColors[order.status] || "bg-gray-700 text-gray-300"
-                      }`}
-                    >
-                      {order.status.toUpperCase()}
-                    </span>
+                    <div>{getOrderStatusBadge(order.status)}</div>
                   </div>
                 </div>
               ))
@@ -155,48 +203,49 @@ function Dashboard() {
         {activeTab === "campaigns" && (
           <div className="space-y-4">
             {myCampaigns.length === 0 ? (
-              <p className="text-gray-500 text-center py-12">
-                You haven't created any campaigns yet.{" "}
+              <div className="text-center py-12 bg-gray-900 border border-gray-800 rounded-xl p-8">
+                <p className="text-gray-400 mb-3">You haven't created any campaigns yet.</p>
                 <Link
                   to="/campaigns/new"
-                  className="text-yellow-400 hover:underline"
+                  className="bg-yellow-400 text-gray-950 font-bold px-4 py-2 rounded-lg text-sm hover:bg-yellow-300 transition inline-block"
                 >
-                  Create one now
+                  Create a Campaign
                 </Link>
-              </p>
+              </div>
             ) : (
               myCampaigns.map((camp) => (
                 <div
                   key={camp.id}
-                  className="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="bg-gray-900 border border-gray-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div>
                     <Link
                       to={`/campaigns/${camp.id}`}
-                      className="text-white font-medium text-sm hover:text-yellow-400 transition"
+                      className="text-white font-semibold text-sm sm:text-base hover:text-yellow-400 transition block mb-1"
                     >
                       {camp.title}
                     </Link>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {camp.current_preorders || 0} / {camp.target_preorders}{" "}
-                      pre-orders • Deadline:{" "}
+                    <p className="text-xs text-gray-400">
+                      <strong>{camp.current_preorders || 0}</strong> of{" "}
+                      <strong>{camp.target_preorders}</strong> pre-orders •
+                      Deadline:{" "}
                       {new Date(camp.deadline).toLocaleDateString("en-IN")}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
                     <span
-                      className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                        statusColors[camp.status] || "bg-gray-700 text-gray-300"
+                      className={`text-xs px-2.5 py-1 rounded-full font-medium ${
+                        campaignStatusColors[camp.status] ||
+                        "bg-gray-700 text-gray-300"
                       }`}
                     >
                       {camp.status.toUpperCase()}
                     </span>
 
-                    {/* Admin quick approval button if pending */}
                     {isAdmin && camp.status === "pending" && (
                       <button
                         onClick={() => handleApprove(camp.id)}
-                        className="bg-green-500 hover:bg-green-400 text-gray-950 font-semibold px-3 py-1 rounded text-xs transition cursor-pointer"
+                        className="bg-green-500 hover:bg-green-400 text-gray-950 font-bold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer shadow"
                       >
                         Approve (Admin)
                       </button>

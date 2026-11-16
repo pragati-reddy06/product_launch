@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import ProgressBar from "../components/ProgressBar";
+import PaymentModal from "../components/PaymentModal";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 
@@ -12,13 +13,23 @@ function CampaignDetail() {
   const [campaign, setCampaign] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [preordering, setPreordering] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [hasPreordered, setHasPreordered] = useState(false);
   const [preorderSuccess, setPreorderSuccess] = useState("");
 
-  const fetchCampaign = async () => {
+  const fetchCampaignAndUserOrders = async () => {
     try {
       const data = await api.getCampaignById(id);
       setCampaign(data);
+
+      if (isAuthenticated) {
+        const myOrders = await api.getMyPreorders().catch(() => []);
+        const alreadyOrdered = myOrders.some(
+          (order) => order.campaign_id === Number(id)
+        );
+        setHasPreordered(alreadyOrdered);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -27,28 +38,39 @@ function CampaignDetail() {
   };
 
   useEffect(() => {
-    fetchCampaign();
-  }, [id]);
+    fetchCampaignAndUserOrders();
+  }, [id, isAuthenticated]);
 
-  const handlePreorder = async () => {
+  const handleOpenCheckout = () => {
     if (!isAuthenticated) {
       navigate("/login");
       return;
     }
-
-    setPreordering(true);
     setError("");
     setPreorderSuccess("");
+    setIsModalOpen(true);
+  };
+
+  const handleConfirmPayment = async ({ paymentMethod, amount }) => {
+    setIsProcessing(true);
+    setError("");
+
+    // Simulate mock payment gateway authorization latency
+    await new Promise((r) => setTimeout(r, 800));
 
     try {
       const res = await api.preorderCampaign(id);
-      setPreorderSuccess(res.message || "Pre-order reserved successfully!");
-      // Reload campaign to update numbers
-      await fetchCampaign();
+      setIsModalOpen(false);
+      setHasPreordered(true);
+      setPreorderSuccess(
+        `Pre-order confirmed via ${paymentMethod.toUpperCase()}! ₹${amount} marked as reserved.`
+      );
+      await fetchCampaignAndUserOrders();
     } catch (err) {
+      setIsModalOpen(false);
       setError(err.message);
     } finally {
-      setPreordering(false);
+      setIsProcessing(false);
     }
   };
 
@@ -114,10 +136,13 @@ function CampaignDetail() {
         )}
 
         {preorderSuccess && (
-          <div className="bg-green-500/10 border border-green-500/30 text-green-400 text-sm p-4 rounded-xl mb-6 flex items-center justify-between">
+          <div className="bg-green-500/10 border border-green-500/30 text-green-400 text-sm p-4 rounded-xl mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <span>🎉 {preorderSuccess}</span>
-            <Link to="/dashboard" className="underline font-semibold">
-              View in Dashboard
+            <Link
+              to="/dashboard"
+              className="text-xs bg-green-500 text-gray-950 font-bold px-3 py-1.5 rounded hover:bg-green-400 transition"
+            >
+              View in Dashboard →
             </Link>
           </div>
         )}
@@ -127,7 +152,7 @@ function CampaignDetail() {
             <img
               src={campaign.image_url}
               alt={campaign.title}
-              className="w-full rounded-xl object-cover max-h-96"
+              className="w-full rounded-xl object-cover max-h-96 shadow-lg border border-gray-800"
             />
           </div>
 
@@ -171,19 +196,19 @@ function CampaignDetail() {
             </div>
 
             <div className="grid grid-cols-3 gap-4 mb-6">
-              <div className="text-center">
+              <div className="text-center bg-gray-900/60 p-3 rounded-lg border border-gray-800">
                 <p className="text-xl font-bold text-white">
                   {campaign.current_preorders || 0}
                 </p>
                 <p className="text-xs text-gray-500">Pre-orders</p>
               </div>
-              <div className="text-center">
+              <div className="text-center bg-gray-900/60 p-3 rounded-lg border border-gray-800">
                 <p className="text-xl font-bold text-white">
                   {campaign.target_preorders}
                 </p>
                 <p className="text-xs text-gray-500">Target</p>
               </div>
-              <div className="text-center">
+              <div className="text-center bg-gray-900/60 p-3 rounded-lg border border-gray-800">
                 <p className="text-xl font-bold text-white">
                   {campaign.status === "live" ? daysLeft : "—"}
                 </p>
@@ -193,33 +218,34 @@ function CampaignDetail() {
 
             {campaign.status === "live" ? (
               isCreator ? (
-                <div className="w-full bg-gray-800 text-gray-400 py-3 rounded-lg text-center text-sm">
+                <div className="w-full bg-gray-800 border border-gray-700 text-gray-400 py-3 rounded-lg text-center text-sm font-medium">
                   You created this campaign
+                </div>
+              ) : hasPreordered ? (
+                <div className="w-full bg-blue-500/10 border border-blue-500/30 text-blue-400 py-3 rounded-lg text-center text-sm font-semibold flex items-center justify-center gap-2">
+                  <span>✓</span>
+                  <span>You have already pre-ordered this product</span>
                 </div>
               ) : (
                 <button
-                  onClick={handlePreorder}
-                  disabled={preordering}
-                  className="w-full bg-yellow-400 text-gray-900 font-semibold py-3 rounded-lg hover:bg-yellow-300 transition text-lg cursor-pointer disabled:opacity-50"
+                  onClick={handleOpenCheckout}
+                  className="w-full bg-yellow-400 text-gray-950 font-bold py-3 rounded-lg hover:bg-yellow-300 transition text-lg cursor-pointer shadow-lg shadow-yellow-400/10"
                 >
-                  {preordering
-                    ? "Processing..."
-                    : `Pre-order for ₹${Number(
-                        campaign.early_bird_price
-                      ).toLocaleString("en-IN")}`}
+                  Pre-order for ₹
+                  {Number(campaign.early_bird_price).toLocaleString("en-IN")}
                 </button>
               )
             ) : campaign.status === "funded" ? (
-              <div className="w-full bg-yellow-500/20 text-yellow-400 font-semibold py-3 rounded-lg text-center text-lg">
+              <div className="w-full bg-yellow-500/20 border border-yellow-500/30 text-yellow-400 font-semibold py-3 rounded-lg text-center text-lg">
                 🎉 Campaign Funded!
               </div>
             ) : campaign.status === "failed" ? (
-              <div className="w-full bg-red-500/20 text-red-400 font-semibold py-3 rounded-lg text-center text-lg">
-                Campaign did not reach its target
+              <div className="w-full bg-red-500/20 border border-red-500/30 text-red-400 font-semibold py-3 rounded-lg text-center text-lg">
+                Campaign ended without reaching target
               </div>
             ) : (
               <div className="w-full bg-gray-800 text-gray-300 font-semibold py-3 rounded-lg text-center text-lg">
-                Pending Admin Approval
+                Pending Admin Review
               </div>
             )}
 
@@ -234,6 +260,15 @@ function CampaignDetail() {
             </p>
           </div>
         </div>
+
+        {/* Checkout Modal */}
+        <PaymentModal
+          campaign={campaign}
+          isOpen={isModalOpen}
+          isProcessing={isProcessing}
+          onClose={() => setIsModalOpen(false)}
+          onConfirm={handleConfirmPayment}
+        />
       </div>
     </div>
   );
