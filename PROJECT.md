@@ -25,3 +25,6 @@ target is met by the deadline the campaign is funded.
 | 2026-11-16 | Commission % stored but no payout logic for now                |
 | 2026-11-16 | Dark background + yellow accents design theme                  |
 | 2026-11-16 | `.gitignore` created first to prevent accidental secret commits |
+| 2026-11-16 | Express route modularization: routes/ (auth, campaigns, me) and middleware/ (auth) |
+| 2026-11-16 | In-memory data store for M3 testing before Neon DB setup in M4 |
+| 2026-11-16 | Initial seeded admin: admin@preorderindia.com / admin123 for testing approval flow |
