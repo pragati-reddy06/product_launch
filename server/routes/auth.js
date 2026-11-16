@@ -1,7 +1,7 @@
 const express = require("express");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const { users, getNextUserId } = require("../data/store");
+const db = require("../db");
 
 const router = express.Router();
 
@@ -19,27 +19,30 @@ router.post("/signup", async (req, res) => {
       return res.status(400).json({ error: "Password must be at least 6 characters long." });
     }
 
-    // 2. Check if user already exists
     const normalizedEmail = email.toLowerCase().trim();
-    const existingUser = users.find((u) => u.email === normalizedEmail);
-    if (existingUser) {
+
+    // 2. Check if user already exists using parameterized query
+    const existingUser = await db.query(
+      "SELECT id FROM users WHERE email = $1",
+      [normalizedEmail]
+    );
+
+    if (existingUser.rows.length > 0) {
       return res.status(400).json({ error: "An account with this email already exists." });
     }
 
-    // 3. Hash password with bcrypt (10 rounds of salt)
+    // 3. Hash password with bcrypt
     const password_hash = await bcrypt.hash(password, 10);
 
-    // 4. Create new user record
-    const newUser = {
-      id: getNextUserId(),
-      name: name.trim(),
-      email: normalizedEmail,
-      password_hash,
-      role: "user", // default role is always 'user'
-      created_at: new Date().toISOString(),
-    };
+    // 4. Insert into database
+    const insertResult = await db.query(
+      `INSERT INTO users (name, email, password_hash, role)
+       VALUES ($1, $2, $3, 'user')
+       RETURNING id, name, email, role, created_at`,
+      [name.trim(), normalizedEmail, password_hash]
+    );
 
-    users.push(newUser);
+    const newUser = insertResult.rows[0];
 
     // 5. Generate JWT token
     const token = jwt.sign(
@@ -48,16 +51,10 @@ router.post("/signup", async (req, res) => {
       { expiresIn: "7d" }
     );
 
-    // Return token and user info (without password_hash)
     res.status(201).json({
       message: "User registered successfully.",
       token,
-      user: {
-        id: newUser.id,
-        name: newUser.name,
-        email: newUser.email,
-        role: newUser.role,
-      },
+      user: newUser,
     });
   } catch (err) {
     console.error("Signup error:", err);
@@ -70,25 +67,31 @@ router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // 1. Basic validation
     if (!email || !password) {
       return res.status(400).json({ error: "Email and password are required." });
     }
 
-    // 2. Look up user by email
     const normalizedEmail = email.toLowerCase().trim();
-    const user = users.find((u) => u.email === normalizedEmail);
-    if (!user) {
+
+    // 1. Find user by email using parameterized query
+    const userResult = await db.query(
+      "SELECT * FROM users WHERE email = $1",
+      [normalizedEmail]
+    );
+
+    if (userResult.rows.length === 0) {
       return res.status(401).json({ error: "Invalid email or password." });
     }
 
-    // 3. Compare supplied password with stored bcrypt hash
+    const user = userResult.rows[0];
+
+    // 2. Compare password
     const isMatch = await bcrypt.compare(password, user.password_hash);
     if (!isMatch) {
       return res.status(401).json({ error: "Invalid email or password." });
     }
 
-    // 4. Generate JWT token
+    // 3. Generate token
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role, name: user.name },
       process.env.JWT_SECRET || "fallback_secret",
@@ -112,3 +115,4 @@ router.post("/login", async (req, res) => {
 });
 
 module.exports = router;
+

@@ -28,3 +28,7 @@ target is met by the deadline the campaign is funded.
 | 2026-11-16 | Express route modularization: routes/ (auth, campaigns, me) and middleware/ (auth) |
 | 2026-11-16 | In-memory data store for M3 testing before Neon DB setup in M4 |
 | 2026-11-16 | Initial seeded admin: admin@preorderindia.com / admin123 for testing approval flow |
+| 2026-11-16 | Database: PostgreSQL via Neon with connection pooling (pg.Pool) and SSL |
+| 2026-11-16 | Parameterized SQL queries ($1, $2) used exclusively for SQL injection prevention |
+| 2026-11-16 | Funding deadline resolution wrapped in atomic PostgreSQL transaction (BEGIN/COMMIT) |
+| 2026-11-16 | DB constraint UNIQUE(campaign_id, user_id) to enforce single pre-order per user per campaign |
